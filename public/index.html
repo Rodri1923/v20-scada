@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini SCADA V20</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="window">
+  <div class="titlebar"><i class="dot r"></i><i class="dot y"></i><i class="dot g"></i><span>Mini SCADA V20</span></div>
+
+  <!-- Ingreso -->
+  <section class="login card" id="login">
+    <div class="brand big"><b>SCADA</b> V20</div>
+    <input id="user" placeholder="Usuario" autocomplete="username">
+    <input id="pass" type="password" placeholder="Clave" autocomplete="current-password">
+    <button id="btnLogin" class="btn primary">Entrar</button>
+    <p id="err" class="err"></p>
+  </section>
+
+  <div class="shell" id="app" hidden>
+    <nav class="sidebar">
+      <div class="brand"><b>SCADA</b> V20</div>
+      <button class="nav active" data-nav="dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Dashboard</span></button>
+      <button class="nav" data-nav="alarmas"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0"/></svg><span>Alarmas</span><em id="alarmBadge" hidden></em></button>
+      <button class="nav" data-nav="controles" data-role="operator"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2.2"/><circle cx="15" cy="12" r="2.2"/><circle cx="8" cy="18" r="2.2"/></svg><span>Controles</span></button>
+      <button class="nav" data-nav="auditoria" data-role="operator"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg><span>Auditoría</span></button>
+      <button class="nav" data-nav="config"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span>Configuración</span></button>
+    </nav>
+
+    <div class="main">
+      <header class="topbar">
+        <h1 id="viewTitle">Dashboard</h1>
+        <div class="top-right">
+          <span class="pill" id="conn">en vivo</span>
+          <button class="icon-btn" id="btnTheme" title="Claro / oscuro" aria-label="Cambiar tema">◐</button>
+          <div class="user"><span class="avatar" id="avatar"></span><div><b id="whoName"></b><small id="whoRole"></small></div></div>
+        </div>
+      </header>
+
+      <!-- Dashboard -->
+      <section class="view" data-view="dashboard">
+        <div class="kpis">
+          <div class="card kpi"><small>Frecuencia</small><b id="kpiHz">-</b></div>
+          <div class="card kpi"><small>Corriente</small><b id="kpiA">-</b></div>
+          <div class="card kpi"><small>Estado</small><b id="kpiState">-</b></div>
+          <div class="card kpi"><small>Horas de marcha</small><b id="kpiHours">-</b></div>
+        </div>
+
+        <div class="grid">
+          <div class="card span2">
+            <h2>Esquema</h2>
+            <svg id="diagram" viewBox="0 0 640 170" role="img" aria-label="Esquema LOGO a V20 a motor">
+              <rect class="box" x="10" y="45" width="150" height="80" rx="14"/>
+              <text class="lbl" x="85" y="80" text-anchor="middle">LOGO!</text>
+              <text class="sub" x="85" y="102" text-anchor="middle">lógica / PLC</text>
+              <circle id="lampRun" class="lamp" cx="30" cy="63" r="6"/>
+              <circle id="lampFault" class="lamp" cx="30" cy="107" r="6"/>
+              <line id="wire1" class="wire" x1="160" y1="85" x2="260" y2="85"/>
+              <rect class="box" x="260" y="45" width="150" height="80" rx="14"/>
+              <text class="lbl" x="335" y="80" text-anchor="middle">V20</text>
+              <text class="sub" id="v20Txt" x="335" y="102" text-anchor="middle">variador</text>
+              <line id="wire2" class="wire" x1="410" y1="85" x2="500" y2="85"/>
+              <g transform="translate(560 85)">
+                <circle class="box" r="55" fill="none"/>
+                <g id="rotor"><path class="blade" d="M0 0 L0 -42 M0 0 L36 21 M0 0 L-36 21"/></g>
+                <circle class="hub" r="7"/>
+              </g>
+              <text class="sub" x="560" y="162" text-anchor="middle">motor 0,12 kW</text>
+            </svg>
+          </div>
+
+          <div class="card"><h2>Velocidad <small>estimada · placa 1360 RPM a 50 Hz</small></h2><svg class="gauge" id="gRpm" viewBox="0 0 200 170"></svg></div>
+          <div class="card"><h2>Corriente</h2><svg class="gauge" id="gA" viewBox="0 0 200 170"></svg></div>
+
+          <div class="card">
+            <h2>Detalle</h2>
+            <div class="bars" id="bars"></div>
+          </div>
+          <div class="card">
+            <h2>Niveles</h2>
+            <div class="thermos" id="thermos"></div>
+          </div>
+
+          <div class="card span2">
+            <h2>Tendencia <small>últimos 3 min · <i class="k1"></i> Hz · <i class="k2"></i> A</small></h2>
+            <canvas id="trend"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Alarmas -->
+      <section class="view" data-view="alarmas" hidden>
+        <div class="card"><h2>Alarmas activas</h2><div id="alarmList"></div></div>
+        <div class="card" id="alarmEventsCard"><h2>Eventos de seguridad recientes</h2><table id="alarmEvents"></table></div>
+      </section>
+
+      <!-- Controles -->
+      <section class="view" data-view="controles" hidden>
+        <div class="card" id="controls">
+          <h2>Control del motor</h2>
+          <label class="row"><span>Marcha</span><input type="checkbox" class="switch" id="tgRun"></label>
+          <label class="row"><span>Emergencia <small>(enclavada hasta el reset)</small></span><input type="checkbox" class="switch red" id="tgEmerg"></label>
+          <div class="row"><span>Velocidad (Hz)</span>
+            <span class="inline"><input id="hz" type="number" value="30" min="5" max="50" step="1"> <button class="btn" id="btnSetpoint">Fijar velocidad</button></span></div>
+          <div class="row"><span>Falla del variador: <b id="vfault">-</b></span><button class="btn" id="btnReset">Reset de fallas</button></div>
+          <p id="ctrlErr" class="err"></p>
+          <p id="ctrlOk" class="ok"></p>
+        </div>
+      </section>
+
+      <!-- Auditoría -->
+      <section class="view" data-view="auditoria" hidden>
+        <div class="card"><h2>Auditoría <small>quién mandó qué y cuándo</small></h2><div class="scroll"><table id="auditFull"></table></div></div>
+      </section>
+
+      <!-- Configuración -->
+      <section class="view" data-view="config" hidden>
+        <div class="card">
+          <h2>Sesión y apariencia</h2>
+          <div class="row"><span>Usuario</span><b id="cfgUser"></b></div>
+          <div class="row"><span>Rol</span><b id="cfgRole"></b></div>
+          <div class="row"><span>La sesión vence</span><b id="cfgExp"></b></div>
+          <div class="row"><span>Límites de velocidad</span><b id="cfgLimits"></b></div>
+          <div class="row"><span>Tema oscuro</span><input type="checkbox" class="switch" id="tgTheme"></div>
+          <div class="row"><span></span><button class="btn" id="btnLogout">Cerrar sesión</button></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
