@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import { appendAudit } from "./auditlog.js";
 import type { DriveState, LogoState } from "./devices/types.js";
 
 export interface AuditRow {
@@ -23,7 +24,7 @@ export interface HistoryRow {
 export class Store {
   private db: DatabaseSync;
 
-  constructor(path = ":memory:") {
+  constructor(path = ":memory:", private auditLogPath?: string) {
     this.db = new DatabaseSync(path);
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS history (
@@ -53,6 +54,7 @@ export class Store {
     this.db
       .prepare("INSERT INTO audit VALUES (?,?,?,?,?,?,?)")
       .run(new Date().toISOString(), row.user, row.role, row.action, row.result, row.detail, row.ip);
+    if (this.auditLogPath) appendAudit(this.auditLogPath, row);
   }
 
   audit(limit = 100): AuditRow[] {

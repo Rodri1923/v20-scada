@@ -20,7 +20,7 @@ const need = (name: string, devDefault: string): string => {
 const devices = createDevices(process.env.DEVICE_MODE ?? "sim");
 const dbPath = process.env.DB_PATH ?? "data/scada.db";
 mkdirSync(dirname(dbPath), { recursive: true }); // la carpeta data/ no viene en git
-const store = new Store(dbPath);
+const store = new Store(dbPath, process.env.AUDIT_LOG); // AUDIT_LOG: ruta del log JSON (una línea por evento) para un SIEM
 const jwtSecret = process.env.JWT_SECRET ?? (prod ? need("JWT_SECRET", "") : randomBytes(32).toString("hex"));
 if (prod && jwtSecret.length < 32) throw new Error("JWT_SECRET debe tener al menos 32 caracteres");
 const auth = new Auth(
