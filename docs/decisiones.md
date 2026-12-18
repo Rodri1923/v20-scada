@@ -1,13 +1,13 @@
 # Decisiones de diseño
 
-Cada decisión dice qué se hizo, por qué, qué se pierde y qué preguntaría alguien en una entrevista.
+Cada decisión dice qué se hizo, por qué, qué se pierde y qué objeciones son previsibles.
 
 ## 1. Un gateway en el medio; nadie habla Modbus directo
 
 - **Qué:** el navegador solo habla HTTP(S) con el gateway. Modbus corre en la red del tablero y solo el gateway tiene acceso.
 - **Por qué:** Modbus no tiene autenticación ni cifrado. Cualquiera con acceso a la red puede escribir un registro. El gateway es el único punto donde se pueden poner login, roles, validación y auditoría.
 - **Trade-off:** el gateway pasa a ser un punto único de falla y un blanco. Hay que mantenerlo parcheado y no exponerlo más de lo necesario.
-- **Pregunta típica:** "¿Qué pasa si alguien ya está dentro de la red del tablero?" → El gateway no lo protege de eso. Hace falta segmentar la red (el LOGO! y el V20 solo accesibles desde el gateway) y que el PLC tenga sus propias protecciones.
+- **Limitación:** si alguien ya está dentro de la red del tablero, el gateway no lo protege. Hace falta segmentar la red (el LOGO! y el V20 solo accesibles desde el gateway) y que el PLC tenga sus propias protecciones.
 
 ## 2. El V20 es solo lectura desde el gateway
 
@@ -22,7 +22,7 @@ Cada decisión dice qué se hizo, por qué, qué se pierde y qué preguntaría a
 - **Por qué:** es simple, no hace falta guardar sesiones en el servidor y alcanza para una API con dos roles.
 - **Trade-off:** no hay revocación. Si se roba un token, sirve hasta que vence, y "cerrar sesión" solo lo descarta del lado del cliente. Tampoco hay renovación: a la hora hay que volver a entrar.
 - **Alternativa:** sesiones en servidor con cookie `HttpOnly` y `SameSite`. Permiten revocar, pero obligan a guardar estado y a pensar en CSRF.
-- **Pregunta típica:** "¿Por qué no `localStorage`?" → Un XSS se lleva el token. En memoria también es robable con XSS, pero dura menos y la CSP estricta (sin scripts inline) reduce la superficie.
+- **Por qué no `localStorage`:** un XSS se lleva el token. En memoria también es robable con XSS, pero dura menos y la CSP estricta (sin scripts inline) reduce la superficie.
 
 ## 4. Roles: viewer y operator
 
@@ -69,13 +69,3 @@ Cada decisión dice qué se hizo, por qué, qué se pierde y qué preguntaría a
 - Rotación y exportación de la auditoría y del historial.
 - Control de concurrencia entre operadores.
 - Segmentación de red y paro de emergencia físico.
-
-## Preguntas para practicar
-
-1. ¿Qué ataque evita el gateway y cuál no?
-2. ¿Por qué el V20 no se escribe desde la web?
-3. ¿Qué pasa si se roba un token? ¿Cómo lo mitigarías?
-4. ¿Qué hace tu validación con `{"type":"start","hz":999}`?
-5. ¿Cómo probaste esto sin hardware y qué no te dice el simulador?
-6. Dos operadores mandan comandos opuestos a la vez, ¿qué pasa?
-7. ¿Cómo agregarías un tercer rol, por ejemplo "mantenimiento"?
